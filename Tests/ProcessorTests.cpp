@@ -23,6 +23,16 @@ static void layout (RadiophoneProcessor& p, int in, int out)
 int main()
 {
     juce::ScopedJuceInitialiser_GUI init;
+    { // Editable text uses the same units as the display and accepts decimal commas.
+        auto textOwner = std::make_unique<RadiophoneProcessor>();
+        auto& textProcessor = *textOwner;
+        auto parse = [&] (const char* id, const char* text) { auto* p = textProcessor.apvts.getParameter (id); CHECK (p != nullptr); return p->convertFrom0to1 (p->getValueForText (text)); };
+        CHECK (std::abs (parse ("gate", "50 %") - (0.5f)) < 0.02f);
+        CHECK (std::abs (parse ("intf", "25 %") - (0.25f)) < 0.02f);
+        CHECK (std::abs (parse ("pause", "0,6 s") - (0.6f)) < 0.02f);
+        CHECK (std::abs (parse ("sfx", "-3,5 dB") - (-3.5f)) < 0.02f);
+    }
+
     juce::MidiBuffer midi;
     for (double fs : { 22050., 44100., 48000., 96000., 192000. })
     for (int in : { 1, 2 })

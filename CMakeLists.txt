@@ -104,3 +104,10 @@ target_include_directories(RadiophoneScreenshot PRIVATE Source $<TARGET_PROPERTY
 target_compile_definitions(RadiophoneScreenshot PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 PLUGIN_VERSION_TEXT="${RPH_VERSION}")
 target_link_libraries(RadiophoneScreenshot PRIVATE Radiophone)
 set_target_properties(RadiophoneScreenshot PROPERTIES EXCLUDE_FROM_ALL TRUE)
+
+# Preserve the upstream MIT notice in every distributable VST3 bundle.
+if(TARGET Radiophone_VST3)
+    add_custom_command(TARGET Radiophone_VST3 POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:Radiophone_VST3>/../Resources"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/LICENSES/airwindows-MIT.txt" "$<TARGET_FILE_DIR:Radiophone_VST3>/../Resources/airwindows-MIT.txt")
+endif()

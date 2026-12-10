@@ -1,5 +1,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "ParameterText.h"
+#include <limits>
 #if RPH_HAS_SAMPLES
  #include <BinaryData.h>
 #endif
@@ -22,11 +24,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout RadiophoneProcessor::createL
     AudioProcessorValueTreeState::ParameterLayout layout;
 
     auto seconds = AudioParameterFloatAttributes().withStringFromValueFunction (
-        [] (float v, int) { return String (v, 1).replaceCharacter ('.', ',') + " s"; });
+        [] (float v, int) { return String (v, 1).replaceCharacter ('.', ',') + " s"; }).withValueFromStringFunction ([] (const String& t) { return stromtext::number (t, 0.6f); });
     auto decibel = AudioParameterFloatAttributes().withStringFromValueFunction (
-        [] (float v, int) { return (v > 0 ? "+" : "") + String (v, 1).replaceCharacter ('.', ',') + " dB"; });
+        [] (float v, int) { return (v > 0 ? "+" : "") + String (v, 1).replaceCharacter ('.', ',') + " dB"; }).withValueFromStringFunction ([] (const String& t) { return stromtext::number (t); });
     auto gateText = AudioParameterFloatAttributes().withStringFromValueFunction (
-        [] (float v, int) { const int pct = roundToInt (v * 100.0f); return pct <= 0 ? String ("aus") : String (pct) + " %"; });
+        [] (float v, int) { const int pct = roundToInt (v * 100.0f); return pct <= 0 ? String ("aus") : String (pct) + " %"; }).withValueFromStringFunction (stromtext::percent);
 
     layout.add (std::make_unique<AudioParameterChoice> (ParameterID { "mode", 1 }, "Modus", modeNames(), 0));
     layout.add (std::make_unique<AudioParameterChoice> (ParameterID { "device", 1 }, u8 ("Funk: Ger\xc3\xa4t"), deviceNames(), 0));
@@ -114,6 +116,15 @@ void RadiophoneProcessor::loadSamples()
     load (BinaryData::radio_on_wav, BinaryData::radio_on_wavSize, rawSamples.power[1]);
     load (BinaryData::hangup_wav, BinaryData::hangup_wavSize, rawSamples.hangup);
 #endif
+}
+
+double RadiophoneProcessor::getTailLengthSeconds() const
+{
+    const int mode = (int) pMode->load();
+    const bool continuous = (mode == rph::kRadio && pPower->load() > 0.5f)
+        || (mode == rph::kTelefon && pLine->load() >= 2.0f)
+        || (mode == rph::kFunk && pKey->load() == 1.0f);
+    return continuous ? std::numeric_limits<double>::infinity() : 5.0;
 }
 
 void RadiophoneProcessor::prepareToPlay (double sampleRate, int maxBlock)

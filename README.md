@@ -1,5 +1,7 @@
 # RADIOPHONE – Audio Drama Radio & Phone Simulator
 
+Aktuell: **1.9** · [Änderungen und Hinweise](docs/releases/1.9.md)
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dunkel.png">
   <img src="docs/logo-hell.png" alt="Stromschlag Audio" height="64">
